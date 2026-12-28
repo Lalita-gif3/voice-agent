@@ -1,0 +1,15 @@
+# secrets: never commit
+.env
+.env.*
+!.env.example
+
+# python / tooling
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.claude/
+
+# personal working docs (kept locally, not part of the submission)
+docs/demo_script.md
+PLAN.md

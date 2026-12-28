@@ -1,0 +1,14 @@
+langgraph
+langgraph-checkpoint-postgres
+langchain
+langchain-google-genai
+langsmith
+pydantic>=2
+psycopg[binary,pool]
+pymongo
+python-dotenv
+fastembed        # small local multilingual embeddings, no API key
+numpy
+pytest
+fastapi
+uvicorn

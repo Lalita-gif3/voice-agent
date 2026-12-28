@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QuickFix Voice Agent · live demo</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<!-- icon sprite -->
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 12h2M7 8v8M11 4v16M15 7v10M19 10v4"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></symbol>
+  <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10H4z"/><path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-6-7-2z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2L12 3z"/><path d="M12 10v5M12 18h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></symbol>
+  <symbol id="i-brain" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="brand">
+    <span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-wave"/></svg></span>
+    <div>
+      <h1>QuickFix Voice Agent</h1>
+      <p>Repair-visit confirmation · live demo · all data is mock</p>
+    </div>
+  </div>
+  <div class="pills" id="pills" aria-label="System status"></div>
+  <button id="resetBtn" class="btn ghost" type="button">Reset demo data</button>
+</header>
+
+<section class="scenarios" aria-label="Test cases">
+  <span class="label">Run a test case</span>
+  <div class="chips" id="chips"></div>
+</section>
+
+<main class="grid">
+  <!-- ============ PHONE ============ -->
+  <section class="card phone" aria-labelledby="phoneTitle">
+    <div class="card-head">
+      <h2 id="phoneTitle"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg> Customer's phone</h2>
+      <span class="state" id="callState">Idle</span>
+    </div>
+
+    <div class="picker">
+      <label for="visitSel" class="sr">Customer to call</label>
+      <select id="visitSel"></select>
+      <button id="startBtn" class="btn primary" type="button">Start call</button>
+    </div>
+
+    <div class="chat" id="chat" role="log" aria-live="polite">
+      <div class="empty" id="chatEmpty">
+        <svg class="ic big" aria-hidden="true"><use href="#i-phone"/></svg>
+        <p>Pick a customer and press <b>Start call</b>, or run a test case above. You play the customer: press keys or type Hindi, Hinglish or English.</p>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="quick" id="quick" aria-label="Things to try saying"></div>
+      <form class="say" id="sayForm" autocomplete="off">
+        <label for="sayInput" class="sr">What the customer says</label>
+        <input id="sayInput" type="text" maxlength="400" placeholder="Type what the customer says…" disabled>
+        <button type="button" id="micBtn" class="icon-btn" title="Speak (browser speech recognition)" aria-label="Speak" disabled><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg></button>
+        <button type="submit" id="sendBtn" class="icon-btn accent" title="Send" aria-label="Send" disabled><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></button>
+      </form>
+      <div class="keypad" id="keypad" role="group" aria-label="Phone keypad"></div>
+      <div class="row-actions">
+        <button type="button" id="silenceBtn" class="btn ghost small" disabled>No answer / stay silent</button>
+        <button type="button" id="ttsBtn" class="btn ghost small" aria-pressed="true" title="Read the agent's lines aloud"><svg class="ic" aria-hidden="true"><use href="#i-speaker"/></svg> Voice on</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ BRAIN ============ -->
+  <section class="card brain" aria-labelledby="brainTitle">
+    <div class="card-head">
+      <h2 id="brainTitle"><svg class="ic" aria-hidden="true"><use href="#i-brain"/></svg> Agent brain <span class="tag">staff view</span></h2>
+    </div>
+
+    <h3>LangGraph path</h3>
+    <ol class="path" id="path"></ol>
+
+    <h3>Decision</h3>
+    <div class="decision idle" id="decision">
+      <div class="d-title">Waiting for a call…</div>
+      <div class="d-reason">The agent's one-line reason will appear here.</div>
+    </div>
+
+    <h3>Extracted JSON <span class="hint">Hindi / Hinglish / English → structured data</span></h3>
+    <div class="json" id="json"><span class="muted">Nothing extracted yet.</span></div>
+
+    <h3>FAQ lookup (RAG) <span class="hint">answers only if the best match scores 0.50+</span></h3>
+    <div class="rag" id="rag"><span class="muted">No question asked yet.</span></div>
+
+    <h3>Guardrails <span class="hint">secrets, prompt injection, off-topic, abuse</span></h3>
+    <ul class="feed" id="guards"><li class="muted">Quiet so far.</li></ul>
+  </section>
+
+  <!-- ============ BOARD ============ -->
+  <section class="card board" aria-labelledby="boardTitle">
+    <div class="card-head">
+      <h2 id="boardTitle">Tomorrow's technician schedule <span class="tag">staff view</span></h2>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="sched" id="sched"></div>
+
+    <h3>Waiting list</h3>
+    <div class="waiting" id="waiting"></div>
+
+    <h3>Needs a human <span class="hint">calls paused with interrupt() until a supervisor decides</span></h3>
+    <div class="queue" id="queue"><p class="muted">Nothing waiting.</p></div>
+
+    <h3>Security log</h3>
+    <ul class="feed" id="secLog"><li class="muted">No guardrail events.</li></ul>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: agent
+      POSTGRES_PASSWORD: agent_pw        # local mock only
+      POSTGRES_DB: repair
+    ports:
+      - "127.0.0.1:5432:5432"     # localhost only: the mock DB has a demo password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db:/db:ro                                           # lets us re-run seed.sql later
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agent -d repair"]
+      interval: 5s
+      retries: 10
+
+  mongo:
+    image: mongo:7
+    ports:
+      - "127.0.0.1:27017:27017"   # localhost only: MongoDB here has no login
+    volumes:
+      - mongodata:/data/db
+
+  # The Python app runs in a container: it avoids Windows Smart App Control blocking
+  # compiled Python packages, and gives everyone the same environment.
+  # Use:  docker compose run --rm app python <script>
+  app:
+    build: .
+    profiles: ["tools"]                  # not started by a plain `docker compose up`
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PYTHONPATH: /workspace
+      POSTGRES_DSN: postgresql://agent:agent_pw@postgres:5432/repair
+      MONGO_URI: mongodb://mongo:27017
+    volumes:
+      - .:/workspace
+      - modelcache:/cache
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_started
+
+  # The demo web UI: http://localhost:8000  (started by `docker compose up -d`)
+  web:
+    build: .
+    command: uvicorn app.web.server:app --host 0.0.0.0 --port 8000
+    ports:
+      - "127.0.0.1:8000:8000"     # reachable from this computer only
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PYTHONPATH: /workspace
+      POSTGRES_DSN: postgresql://agent:agent_pw@postgres:5432/repair
+      MONGO_URI: mongodb://mongo:27017
+    volumes:
+      - .:/workspace
+      - modelcache:/cache
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_started
+
+volumes:
+  pgdata:
+  mongodata:
+  modelcache:
